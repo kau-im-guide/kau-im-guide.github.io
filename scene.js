@@ -199,13 +199,17 @@ void main(){
     { k: 0, y: 6.383, p: HOT, w: [.7, .02, .7], t: [.03, .34, .34], d: [-.35, .25], a: '#f8e94e' }];
   const PG = { tracker: { k: 3, p: NIGHT, a: '#c9b6ff' }, clinics: { k: 5, p: ICE, a: '#6df0d6' }, study: { k: 4, p: GOLD, a: '#f4b235', fit: 1.02 }, short: { k: 0, p: HOT, a: '#ff7a9c', fit: 1.2 }, logbook: { k: 2, p: ICE, a: '#6df0d6', fit: .95 } };
   if (matchMedia('(pointer:coarse)').matches && Math.min(screen.width, screen.height) < 820) CH[1].t = [0, .69, .165]; // room for the marks list on phones
-  const cv = document.getElementById('gl'), gl = cv.getContext('webgl2', { antialias: false, alpha: false, powerPreference: 'high-performance' });
+  const cv = document.getElementById('gl'), // Without a graphics card (hardware acceleration off) the processor would have to draw this, and every click would hang. Better no 3D.
+    gl = cv.getContext('webgl2', { antialias: false, alpha: false, powerPreference: 'high-performance', failIfMajorPerformanceCaveat: !window.SOFT3D });
   const PHONE = matchMedia('(pointer:coarse)').matches && Math.min(screen.width, screen.height) < 820, CELL = 8;
   const still = matchMedia('(prefers-reduced-motion:reduce)').matches;
   const api = { sel: -1, edges: [0, 1, 2, 3, 4, 5, 5.5, 6, 6.283], grow: new Float32Array(12), paused: false, accents: CH.map(c => c.a), pages: PG, at: 0, busy: false, spots: [], dock: null, scale: [1, 1, 1, 1, 1],
     disc: { big: 0, n: 1, on: -1, off: [], col: [] }, colors: [], tone: null, hex, 
     go(page, swap, done) { swap(); done(); }, kick() {}, spin() {}, load() {}, measure() {} };
-  if (!gl) return api;
+  api.info = () => ({ live: false, off: api.off });
+  if (!gl) { api.off = 'no graphics card available'; return api; }
+  const card = gl.getExtension('WEBGL_debug_renderer_info'), who = card ? gl.getParameter(card.UNMASKED_RENDERER_WEBGL) : '';
+  if (!window.SOFT3D && /swiftshader|llvmpipe|basic render/i.test(who)) { api.off = 'drawn by the processor'; return api; }
   // The graphics card needs a moment to prepare these programs on a first visit. Nothing waits for it: the pages work
   // from the start on a plain background, and the metal fades in when it is ready.
   const NAMES = ['R', 'T', 'M', 'BEAT', 'UP', 'TURN', 'DRIFT', 'INTRO', 'A', 'B', 'P', 'O', 'L', 'MO', 'E', 'V', 'CORE', 'W', 'FL', 'PG', 'KB', 'BIG', 'SPN', 'SV', 'NS', 'S', 'C', 'VC', 'TINT', 'K', 'PREP', 'AA', 'RF', 'BL', 'LIM'];
@@ -233,14 +237,14 @@ void main(){
   for (const v of ico) for (const k in v) v[k] *= .98 / 1.902;
 
   const mix = (a, b, t) => a + (b - a) * t, cl = x => Math.min(1, Math.max(0, x)), ss = (a, b, x) => { x = cl((x - a) / (b - a)); return x * x * (3 - 2 * x); };
-  let q = 1, pos = 0, mx = 0, my = 0, tx = 0, ty = 0, t0 = performance.now(), last = t0, slow = 0, n = 0, mids = [], page = null, tr = null, born = 0, pal = null, core = .42, kb = .26, rest = 0, dips = 0, good = 0, fresh = true, trial = 0, was = 0, lock = false;
+  let q = 1, pos = 0, mx = 0, my = 0, tx = 0, ty = 0, t0 = performance.now(), last = t0, slow = 0, n = 0, mids = [], page = null, tr = null, born = 0, stuck = 0, pal = null, core = .42, kb = .26, rest = 0, dips = 0, good = 0, fresh = true, trial = 0, was = 0, lock = false;
   const grow = new Float32Array(12), up = new Float32Array(8), vel = new Float32Array(8), secs = [...document.querySelectorAll('.ch')], words = document.querySelectorAll('.br');
   // Free-moving pieces (spheres or CDs): x, y, z, radius, and their speeds.
   const pc = Array.from({ length: 12 }, () => ({ x: 0, y: 0, z: 0, r: 0, vx: 0, vy: 0, vz: 0, vr: 0, w: 0, vw: 0, tw: 0 }));
   const measure = () => { if (!page) mids = secs.map(s => s.offsetTop + s.offsetHeight / 2); size(); };
   const size = () => { const w = innerWidth, h = cv.clientHeight, cap = Math.sqrt((PHONE ? 2.2e6 : 4.2e6) / (w * h)), s = Math.min(devicePixelRatio || 1, PHONE ? 2.6 : 2, cap) * q, W = Math.max(2, w * s | 0), H = Math.max(2, h * s | 0); if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; fresh = true; } };
   const target = () => { const y = scrollY + innerHeight / 2; if (y <= mids[0]) return 0; for (let i = 0; i < mids.length - 1; i++) if (y < mids[i + 1]) return i + (y - mids[i]) / (mids[i + 1] - mids[i]); return mids.length - 1; };
-  addEventListener('resize', measure); addEventListener('load', measure); api.info = () => ({ live, tier, q, slow: Math.round(slow),  size: [cv.width, cv.height] }); document.fonts?.ready.then(measure);
+  addEventListener('resize', measure); addEventListener('load', measure); api.info = () => ({ live, off: api.off || '', tier, q, slow: Math.round(slow),  size: [cv.width, cv.height] }); document.fonts?.ready.then(measure);
   addEventListener('pointermove', e => { if (e.pointerType === 'mouse') { tx = e.clientX / innerWidth * 2 - 1; ty = e.clientY / innerHeight * 2 - 1; } }, { passive: true });
 
   const IN = 720, OUT = 1250;
@@ -267,6 +271,9 @@ void main(){
     // Drop resolution on slow machines instead of dropping frames.
     // On phones 30 frames a second is normal (battery saver), so only react below that, and undo it if it did not help.
     const gap = now0 > 95;
+    // Many very slow frames in a row, in a window someone is using: lowest quality first, then no 3D at all.
+    if (live && !api.fixed && now - t0 > 1500 && document.hasFocus()) { stuck = gap ? stuck + 1 : Math.max(0, stuck - 2);
+      if (stuck > 11) { stuck = 0; if (tier < TIERS.length - 1 || q > .6) { tier = TIERS.length - 1; q = .55; dips = 9; size(); } else { live = false; delete cv.dataset.ok; api.off = 'too slow'; } } }
     if (api.fixed) tier = api.fixed - 1; else if (!live || gap) good = now;
     else if (PHONE) { if (now - t0 > 2500 && !api.paused && rest <= 40) { slow = slow * .94 + dt * .06; if (trial) { if (now - trial > 1600) { if (slow > was * .88) { q = Math.min(1, q / .8); lock = true; size(); } trial = 0; } } else if (slow > 42 && tier < TIERS.length - 1) { setTier(tier + 1); slow = 30; }
       else if (slow > 42 && q > .62 && !lock) { was = slow; trial = now; q *= .8; size(); } } }

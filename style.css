@@ -182,3 +182,4 @@ dialog[open]{animation:in .55s cubic-bezier(.2,.7,.2,1)}@keyframes in{from{opaci
 .mark{display:flex;align-items:center;gap:.5em}.mark b{margin:0}@media(max-width:450px){.mark{flex-direction:column;align-items:flex-start;justify-content:center;gap:1px}}
 /* Shown until the 3D background is ready, and where there is no 3D at all. */
 #gl[data-ok]{opacity:1}body::before{content:'';position:fixed;inset:0;z-index:0;background:radial-gradient(90% 60% at 85% 20%,#ba2654,#4440ec55 45%,#07040d 75%)}
+#oops{position:fixed;left:16px;right:16px;bottom:16px;z-index:99;max-width:760px;padding:18px 22px;border-radius:22px;background:#0b0713f2;border:1px solid #ffffff40;color:#fff;font:500 16px/1.5 Figtree,system-ui,sans-serif;white-space:pre-wrap;overflow-wrap:anywhere}

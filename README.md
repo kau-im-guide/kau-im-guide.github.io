@@ -19,3 +19,5 @@ Button motion numbers come from Glass HQ's liquid-glass, by way of bilalgursen/l
 Never add patient details, exam papers or pages copied from paid resources. This repository is public.
 
 When you change `style.css` or a `.js` file, raise the `?v=` number in `index.html` so browsers fetch the new one instead of an old copy.
+
+Open the site with `#check` at the end of the address to see which browser and graphics card it found, and any errors.

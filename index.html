@@ -9,7 +9,7 @@
 <meta name="theme-color" content="#0e0719">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="preload" href="fonts/michroma-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css?v=3">
+<link rel="stylesheet" href="style.css?v=4">
 </head>
 <body>
 <canvas id="gl" aria-hidden="true"></canvas>
@@ -68,8 +68,24 @@
 <div id="view" hidden></div>
 <dialog id="reader" aria-labelledby="r-title"><div class="page" id="page"></div></dialog>
 <noscript><p style="position:relative;padding:20px">This page needs JavaScript.</p></noscript>
-<script src="content.js?v=3"></script>
-<script src="scene.js?v=3"></script>
-<script src="app.js?v=3"></script>
+<script>
+// If a browser or an extension stops one of our files, say so instead of leaving a dead page. #check shows the same box on purpose.
+var AIO = { bad: [] };
+AIO.show = function (why) {
+  var g = '', b = document.getElementById('oops') || document.body.appendChild(document.createElement('div')); b.id = 'oops';
+  try { var x = document.createElement('canvas').getContext('webgl2'), d = x && x.getExtension('WEBGL_debug_renderer_info'); g = x ? x.getParameter(d ? d.UNMASKED_RENDERER_WEBGL : x.RENDERER) : 'no 3D in this browser'; } catch (e) { g = 'no 3D in this browser'; }
+  var v = /(OPR|OPX|Edg|Firefox|Chrome|Version)\/[\d.]+/g, u = (navigator.userAgent.match(v) || []).join(' '), i = ''; try { i = JSON.stringify(SCENE.info()); } catch (e) { i = 'not started'; }
+  b.textContent = why + '\nBrowser: ' + u + '\nGraphics: ' + g + '\n3D: ' + i + '\nErrors: ' + (AIO.bad.join(' | ') || 'none');
+};
+addEventListener('error', function (e) {
+  var t = e.target, f = t && t.tagName === 'SCRIPT' ? 'blocked ' + t.src : e.message ? e.message + ' (' + String(e.filename).split('/').pop() + ':' + e.lineno + ')' : '';
+  if (!f || (e.message && String(e.filename).indexOf(location.host) < 0)) return;
+  AIO.bad.push(f); AIO.show('Something in this browser stopped the page. Turn off your ad blocker or extensions for this site, then reload.');
+}, true);
+addEventListener('load', function () { if (location.hash === '#check') setTimeout(function () { AIO.show('AIO check'); }, 6000); });
+</script>
+<script src="content.js?v=4"></script>
+<script src="scene.js?v=4"></script>
+<script src="app.js?v=4"></script>
 </body>
 </html>

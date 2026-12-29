@@ -1,3 +1,4 @@
+(() => { // kept in its own box, so names used by browser extensions cannot clash with ours
 const $ = id => document.getElementById(id), KEY = 'kau-im-guide-v1';
 const ALL = SYSTEMS.flatMap(s => s.lectures.map(l => l[0]));
 // Progress lives in this browser only.
@@ -323,3 +324,4 @@ function mark() {
 const txt = [...document.querySelectorAll('.txt')];
 function fade() { if (now) return; for (const t of txt) { const b = t.getBoundingClientRect().bottom / innerHeight; t.style.opacity = Math.min(1, Math.max(0, (b - .28) / .3)); } }
 addEventListener('scroll', () => { mark(); fade(); }, { passive: true }); mark(); fade(); progress(); route(true);
+})();
