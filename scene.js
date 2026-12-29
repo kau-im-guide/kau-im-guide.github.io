@@ -8,7 +8,7 @@ const SCENE = (() => {
   const FRAG = `precision highp float;
 uniform float K; uniform sampler2D PREP;
 uniform vec2 R; uniform float T,M,BEAT,TURN,DRIFT,INTRO; uniform int A,B;
-uniform vec3 P[8]; uniform vec3 O; uniform vec4 L; uniform vec2 MO; uniform float E[9]; uniform float UP[8]; uniform int AA; uniform float RF,BL; uniform vec4 V[12]; uniform vec4 CORE; uniform float W[5]; uniform float FL,PG,KB; uniform int BIG; uniform float SPN,SV,NS; uniform vec3 S[18]; uniform vec3 C[18]; uniform vec3 VC[12]; uniform float TINT;
+uniform vec3 P[8]; uniform vec3 O; uniform vec4 L; uniform vec2 MO; uniform float E[9]; uniform float UP[8]; uniform int AA,LIM; uniform float RF,BL; uniform vec4 V[12]; uniform vec4 CORE; uniform float W[5]; uniform float FL,PG,KB; uniform int BIG; uniform float SPN,SV,NS; uniform vec3 S[18]; uniform vec3 C[18]; uniform vec3 VC[12]; uniform float TINT;
 out vec4 o;
 mat2 r2(float a){float c=cos(a),s=sin(a);return mat2(c,-s,s,c);}
 float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
@@ -115,22 +115,12 @@ vec3 env(vec3 d){
 void main(){
   vec2 u=((floor(gl_FragCoord.xy)+.5)*K*2.-R)/R.y,w=(u-O.xy)/O.z;
   vec3 ro=vec3(0.,0.,5.),rd=normalize(vec3(w,-3.6));float cone=K*2./(R.y*O.z*3.6),t=2.6,near=9.,hit=1.;
-  for(int i=0;i<90;i++){float d=map(ro+rd*t);near=min(near,d);if(d<cone*t*1.05)break;t+=max((d-cone*t)/(1.+cone),.002);if(t>7.6){hit=0.;break;}}
+  for(int i=0;i<LIM/4;i++){float d=map(ro+rd*t);near=min(near,d);if(d<cone*t*1.05)break;t+=max((d-cone*t)/(1.+cone),.002);if(t>7.6){hit=0.;break;}}
   float q=clamp((t-2.6)/5.,0.,1.)*255.;o=vec4(floor(q)/255.,fract(q),exp(-max(near,0.)*7.),hit);}
 #else
-vec3 nor(vec3 p,float e){vec3 n=vec3(0.);for(int i=0;i<4;i++){vec3 k=.5773*(2.*vec3(float(((i+3)>>1)&1),float((i>>1)&1),float(i&1))-1.);n+=k*map(p+k*e);}return normalize(n);}
-vec3 metal(vec3 rd,vec3 p,float t){
-  float eps=max(.0016,t*1.7/(R.y*O.z*3.6)); // about as wide as a pixel, so edges do not sparkle
-  vec3 n=nor(p,eps),g=n;
-  if(A==5&&FL<.02&&n.z>.8)n=normalize(vec3(n.xy*5.,n.z)); // CDs catch the light in streaks
-  vec3 r=reflect(rd,n);float fr=pow(1.-max(dot(n,-rd),0.),4.);
-  float ao=clamp(map(p+g*.22)/.17,0.,1.);
-  // The metal sees itself: follow the reflection for a short way and look at what it lands on.
-  float self=0.;vec3 there=vec3(0.);
-  if(RF>.5&&A!=5&&ao<.999){vec3 q=p+g*.02;float s=.03,h=1.;
-    for(int i=0;i<26;i++){h=map(q+r*s);if(h<.003+.004*s)break;s+=max(h,.01);if(s>2.4)break;}
-    if(s<2.4){vec3 q2=q+r*s,n2=nor(q2,.006);self=1.-smoothstep(1.4,2.4,s);there=env(reflect(r,n2))*mix(.35,1.,clamp(map(q2+n2*.2)/.16,0.,1.));}
-    ao=mix(ao,1.,.55*(1.-self));}
+// Colour of the metal at p, once the loop in main() has found its normal, its shade and what it reflects.
+vec3 metal(vec3 rd,vec3 p,vec3 n,vec3 r,float ao,float self,vec3 there){
+  float fr=pow(1.-max(dot(n,-rd),0.),4.);
   r.xz=r2(MO.x*.5)*r.xz;vec3 c=mix(env(r),there*.8,self);c=mix(c*.82,c*1.1+P[4]*.12,fr);c*=mix(.22,1.,ao);
   c=c*c*(3.-2.*min(c,1.))*.55+c*.5;
   if(TINT>.01){vec3 pp=turn(p),tc=vec3(.02);float tw=.02,cw=0.;for(int i=0;i<12;i++)if(V[i].w>.004){float w=exp(-max(length(pp-V[i].xyz)-V[i].w,0.)*16.);tc+=VC[i]*w;tw+=w;}
@@ -141,6 +131,7 @@ vec3 metal(vec3 rd,vec3 p,float t){
       c=mix(c,dye(c,k0)*.3+k0*k0*.07,b);c=mix(c,k0*(1.02+.4*lu)+.03,b*st.y*.97);c=mix(c,mix(k0,vec3(1.),.45)*(.85+.5*lu),b*min(st.x,1.1)*.92);c*=1.-.86*b*st.z*(1.-min(st.x,1.));c*=mix(1.,.16,b*(1.-e));}}
   return min(c,1.25);}
 const vec2 J[4]=vec2[4](vec2(.125,.375),vec2(-.125,-.375),vec2(-.375,.125),vec2(.375,-.125));
+vec3 corner(int i){return .5773*(2.*vec3(float(((i+3)>>1)&1),float((i>>1)&1),float(i&1))-1.);}
 void main(){
   vec2 u=(gl_FragCoord.xy*2.-R)/R.y;
   vec3 col=sky(u)*mix(1.,.34,PG);
@@ -150,19 +141,39 @@ void main(){
   vec4 pre=texelFetch(PREP,ivec2(gl_FragCoord.xy/K),0);float halo=textureLod(PREP,gl_FragCoord.xy/K/vec2(textureSize(PREP,0)),0.).b,met=0.;
   col*=1.-.45*halo;
   if(pre.a>.5){
-    float t0=(pre.r*255.+pre.g)/255.*5.+2.6,px=2./(R.y*O.z*3.6),cov=0.,n=0.,lo=AA>1?.1:.35,hi=AA>1?.7:1.1;vec3 ro=vec3(0.,0.,5.),sum=vec3(0.),one=vec3(0.);
-    for(int s=0;s<4;s++){
-      if(s>=AA)break;
-      vec3 rd=normalize(vec3((u+(AA>1?J[s]*2./R.y:vec2(0.))-O.xy)/O.z,-3.6));float t=t0,d=1.,best=9.,bt=t,cv=0.;
-      for(int i=0;i<72;i++){d=map(ro+rd*t);if(d/t<best){best=d/t;bt=t;}if(d<px*t*.3){cv=1.;break;}t+=d;if(t>7.6)break;}
-      // Soft edge: a ray that just misses still shows a little of the metal.
-      if(cv<.5&&best<px*hi){t=bt;cv=1.-smoothstep(px*lo,px*hi,best);}
-      vec3 c=vec3(0.);if(cv>0.)c=metal(rd,ro+rd*t,t)*cv;
-      sum+=c;cov+=cv;n+=1.;
-      // Smooth areas agree after two samples. Only edges and sharp glints get all four.
-      if(s==0)one=c;else if(s==1){vec3 q=abs(c-one);if((cov>1.99||cov<.001)&&max(q.r,max(q.g,q.b))<.045)break;}}
-    met=cov/n;col=col*(1.-met)+sum/n;}
-  float k=mix(smoothstep(L.z,L.w,dot(u,L.xy)),1.,PG);col*=mix(.1,1.,k)*mix(.3,1.,smoothstep(1.,.74,u.y));
+    // Everything that needs the shape goes through this one loop, one map() a step. Graphics drivers paste map() in
+    // at every place it is called, and with six of them Windows took over 20 seconds to prepare this program.
+    // job: 0 find the surface, 1 its normal, 2 its shade, 3 follow the reflection, 4 normal there, 5 shade there.
+    float t0=(pre.r*255.+pre.g)/255.*5.+2.6,px=2./(R.y*O.z*3.6),cov=0.,m=0.,lo=AA>1?.1:.35,hi=AA>1?.7:1.1;
+    vec3 ro=vec3(0.,0.,5.),sum=vec3(0.),one=vec3(0.),rd=vec3(0.),p=ro,q=ro,g=ro,n=ro,r=ro,n2=ro,acc=vec3(0.),at=ro;
+    int job=-1,smp=0,k=0;float t=t0,best=9.,bt=t0,cv=0.,ao=1.,s=0.,self=0.,eps=.002;
+    for(int i=0;i<LIM;i++){
+      if(job<0){rd=normalize(vec3((u+(AA>1?J[smp]*2./R.y:vec2(0.))-O.xy)/O.z,-3.6));t=t0;best=9.;bt=t;cv=0.;self=0.;k=0;job=0;}
+      if(job==0)at=ro+rd*t;else if(job==1)at=p+corner(k)*eps;else if(job==2)at=p+g*.22;else if(job==3)at=p+g*.02+r*s;else if(job==4)at=q+corner(k)*.006;else at=q+n2*.2;
+      float d=map(at);bool end=false;
+      if(job==0){
+        if(d/t<best){best=d/t;bt=t;}
+        bool on=d<px*t*.3;if(on)cv=1.;else t+=d;k++;
+        if(on||t>7.6||k>71){
+          // Soft edge: a ray that just misses still shows a little of the metal.
+          if(!on&&best<px*hi){t=bt;cv=1.-smoothstep(px*lo,px*hi,best);}
+          if(cv>0.){p=ro+rd*t;eps=max(.0016,t*.85*px);acc=vec3(0.);k=0;job=1;}else end=true;}
+      }else if(job==1){acc+=corner(k)*d;k++;
+        if(k>3){g=normalize(acc);n=g;if(A==5&&FL<.02&&n.z>.8)n=normalize(vec3(n.xy*5.,n.z)); // CDs catch the light in streaks
+          r=reflect(rd,n);job=2;}
+      }else if(job==2){ao=clamp(d/.17,0.,1.);k=0;s=.03;if(RF>.5&&A!=5&&ao<.999)job=3;else end=true;
+      }else if(job==3){bool on=d<.003+.004*s;if(!on)s+=max(d,.01);k++;
+        if(s>2.4){ao=mix(ao,1.,.55);end=true;}else if(on||k>25){q=p+g*.02+r*s;acc=vec3(0.);k=0;job=4;}
+      }else if(job==4){acc+=corner(k)*d;k++;if(k>3){n2=normalize(acc);job=5;}
+      }else{self=1.-smoothstep(1.4,2.4,s);acc=vec3(mix(.35,1.,clamp(d/.16,0.,1.)));ao=mix(ao,1.,.55*(1.-self));end=true;}
+      if(end){
+        vec3 c=vec3(0.);if(cv>0.)c=metal(rd,p,n,r,ao,self,self>0.?env(reflect(r,n2))*acc.x:vec3(0.))*cv;
+        sum+=c;cov+=cv;m+=1.;smp++;job=-1;
+        // Smooth areas agree after two samples. Only edges and sharp glints get all four.
+        if(smp==1)one=c;else if(smp==2){vec3 e=abs(c-one);if((cov>1.99||cov<.001)&&max(e.r,max(e.g,e.b))<.045)break;}
+        if(smp>=AA)break;}}
+    m=max(m,1.); met=cov/m;col=col*(1.-met)+sum/m;}
+  float dm=mix(smoothstep(L.z,L.w,dot(u,L.xy)),1.,PG);col*=mix(.1,1.,dm)*mix(.3,1.,smoothstep(1.,.74,u.y));
 #ifdef PHONE
   float gr=h21(floor(gl_FragCoord.xy/1.7)+.5);
 #else
@@ -195,23 +206,28 @@ void main(){
     disc: { big: 0, n: 1, on: -1, off: [], col: [] }, colors: [], tone: null, hex, 
     go(page, swap, done) { swap(); done(); }, kick() {}, spin() {}, load() {}, measure() {} };
   if (!gl) return api;
-  const sh = (t, s) => { const x = gl.createShader(t); gl.shaderSource(x, s); gl.compileShader(x); if (!gl.getShaderParameter(x, gl.COMPILE_STATUS)) console.error(gl.getShaderInfoLog(x)); return x; };
-  const NAMES = ['R', 'T', 'M', 'BEAT', 'UP', 'TURN', 'DRIFT', 'INTRO', 'A', 'B', 'P', 'O', 'L', 'MO', 'E', 'V', 'CORE', 'W', 'FL', 'PG', 'KB', 'BIG', 'SPN', 'SV', 'NS', 'S', 'C', 'VC', 'TINT', 'K', 'PREP', 'AA', 'RF', 'BL'];
+  // The graphics card needs a moment to prepare these programs on a first visit. Nothing waits for it: the pages work
+  // from the start on a plain background, and the metal fades in when it is ready.
+  const NAMES = ['R', 'T', 'M', 'BEAT', 'UP', 'TURN', 'DRIFT', 'INTRO', 'A', 'B', 'P', 'O', 'L', 'MO', 'E', 'V', 'CORE', 'W', 'FL', 'PG', 'KB', 'BIG', 'SPN', 'SV', 'NS', 'S', 'C', 'VC', 'TINT', 'K', 'PREP', 'AA', 'RF', 'BL', 'LIM'];
+  const later = gl.getExtension('KHR_parallel_shader_compile');
   const make = def => {
-    const p = gl.createProgram();
-    gl.attachShader(p, sh(gl.VERTEX_SHADER, '#version 300 es\nvoid main(){vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2);gl_Position=vec4(p*2.-1.,0.,1.);}'));
-    gl.attachShader(p, sh(gl.FRAGMENT_SHADER, '#version 300 es\n' + def + FRAG)); gl.linkProgram(p);
-    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) { console.error(gl.getProgramInfoLog(p)); return null; }
-    return { p, u: Object.fromEntries(NAMES.map(n => [n, gl.getUniformLocation(p, n)])) };
+    const p = gl.createProgram(), sh = (t, x) => { const h = gl.createShader(t); gl.shaderSource(h, x); gl.compileShader(h); gl.attachShader(p, h); return h; };
+    sh(gl.VERTEX_SHADER, '#version 300 es\nvoid main(){vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2);gl_Position=vec4(p*2.-1.,0.,1.);}');
+    const h = sh(gl.FRAGMENT_SHADER, '#version 300 es\n' + def + FRAG); gl.linkProgram(p); return { p, h, u: {} };
   };
-  const main = make(PHONE ? '#define PHONE\n' : ''), pre = make('#define PRE\n');
-  if (!main || !pre) return api;
+  let main = null, pre = null, live = false;
+  const prepare = () => {
+    if (!main) { main = make(PHONE ? '#define PHONE\n' : ''); pre = make('#define PRE\n'); }
+    if (later && ![main, pre].every(g => gl.getProgramParameter(g.p, later.COMPLETION_STATUS_KHR))) { if (!gl.isContextLost()) setTimeout(prepare, 60); return; }
+    for (const g of [main, pre]) { if (!gl.getProgramParameter(g.p, gl.LINK_STATUS)) { console.error(gl.getShaderInfoLog(g.h), gl.getProgramInfoLog(g.p)); return; } for (const n of NAMES) g.u[n] = gl.getUniformLocation(g.p, n); }
+    live = true; fresh = true; t0 = performance.now();
+  };
+  cv.addEventListener('webglcontextlost', () => { live = false; delete cv.dataset.ok; });
   gl.bindVertexArray(gl.createVertexArray());
   const tex = gl.createTexture(), fbo = gl.createFramebuffer(); gl.bindTexture(gl.TEXTURE_2D, tex); for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
   // Quality steps, best first: [samples per pixel, self reflections]. A slow machine walks down them, then loses resolution.
-  const TIERS = PHONE ? [[2, 0], [1, 0]] : [[4, 1], [4, 0], [2, 0], [1, 0]], GFX = 'kau-gfx'; let tier = 0;
-  try { tier = Math.min(TIERS.length - 1, Math.max(0, +localStorage.getItem(GFX) || 0)); } catch (e) {}
-  const setTier = t => { tier = t; try { localStorage.setItem(GFX, t); } catch (e) {} };
+  const TIERS = PHONE ? [[2, 0], [1, 0]] : [[4, 1], [4, 0], [2, 0], [1, 0]]; let tier = 0;
+  const setTier = t => { tier = t; };
   const f = (1 + Math.sqrt(5)) / 2, ico = [];
   for (const a of [-1, 1]) for (const b of [-f, f]) ico.push([0, a, b], [a, b, 0], [b, 0, a]);
   for (const v of ico) for (const k in v) v[k] *= .98 / 1.902;
@@ -224,7 +240,7 @@ void main(){
   const measure = () => { if (!page) mids = secs.map(s => s.offsetTop + s.offsetHeight / 2); size(); };
   const size = () => { const w = innerWidth, h = cv.clientHeight, cap = Math.sqrt((PHONE ? 2.2e6 : 4.2e6) / (w * h)), s = Math.min(devicePixelRatio || 1, PHONE ? 2.6 : 2, cap) * q, W = Math.max(2, w * s | 0), H = Math.max(2, h * s | 0); if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; fresh = true; } };
   const target = () => { const y = scrollY + innerHeight / 2; if (y <= mids[0]) return 0; for (let i = 0; i < mids.length - 1; i++) if (y < mids[i + 1]) return i + (y - mids[i]) / (mids[i + 1] - mids[i]); return mids.length - 1; };
-  addEventListener('resize', measure); addEventListener('load', measure); api.info = () => ({ tier, q, size: [cv.width, cv.height] }); document.fonts?.ready.then(measure);
+  addEventListener('resize', measure); addEventListener('load', measure); api.info = () => ({ live, tier, q, slow: Math.round(slow),  size: [cv.width, cv.height] }); document.fonts?.ready.then(measure);
   addEventListener('pointermove', e => { if (e.pointerType === 'mouse') { tx = e.clientX / innerWidth * 2 - 1; ty = e.clientY / innerHeight * 2 - 1; } }, { passive: true });
 
   const IN = 720, OUT = 1250;
@@ -235,7 +251,7 @@ void main(){
   const ds = { spn: 0, v: 0, sv: 0, s: new Float32Array(54) };
   api.load = i => { const o = pc[i], p = pc[api.disc.big]; api.disc.big = i; ds.sv = 0; ds.s.fill(0); o.vz += 5; p.vz -= 4; o.tw += Math.PI * 2; p.tw -= Math.PI * 2; };
   api.go = (to, swap, done) => {
-    if (still) { page = to; swap(); measure(); pos = target(); done(); return; }
+    if (still || !live) { page = to; for (const o of pc) o.w = o.tw = 0; swap(); measure(); pos = target(); done(); return; }
     api.busy = true; tr = { at: performance.now(), from: page, to, swap, done, half: false };
   };
   // Where an HTML element sits, in the scene's own units.
@@ -247,13 +263,14 @@ void main(){
     if (document.hidden || api.paused && !tr && n++ % 3) { last = now; return; }
     // High refresh screens would redraw this 144 times a second for nothing. 60 is plenty, and 30 when a page is at rest.
     if (!fresh && now - last < (page && !tr && rest > 40 ? 28 : 12.4)) return;
-    const dt = Math.min(100, now - last); last = now; fresh = false;
+    const now0 = now - last, dt = Math.min(100, now0); last = now; fresh = false;
     // Drop resolution on slow machines instead of dropping frames.
     // On phones 30 frames a second is normal (battery saver), so only react below that, and undo it if it did not help.
-    if (api.fixed) tier = api.fixed - 1;
+    const gap = now0 > 95;
+    if (api.fixed) tier = api.fixed - 1; else if (!live || gap) good = now;
     else if (PHONE) { if (now - t0 > 2500 && !api.paused && rest <= 40) { slow = slow * .94 + dt * .06; if (trial) { if (now - trial > 1600) { if (slow > was * .88) { q = Math.min(1, q / .8); lock = true; size(); } trial = 0; } } else if (slow > 42 && tier < TIERS.length - 1) { setTier(tier + 1); slow = 30; }
       else if (slow > 42 && q > .62 && !lock) { was = slow; trial = now; q *= .8; size(); } } }
-    else if (now - t0 > 1500 && !api.paused) { slow = slow * .95 + dt * .05; if (slow > (rest > 40 && page ? 46 : 25) && (tier < TIERS.length - 1 || q > .55)) { tier < TIERS.length - 1 ? setTier(tier + 1) : q *= .85; slow = 16; dips++; good = now; size(); } else if (slow > 20 && !(rest > 40 && page)) good = now; else if (dips && dips < 4 && now - good > 6000 && (q < 1 || tier)) { q < 1 ? q = Math.min(1, q / .85) : setTier(tier - 1); good = now; size(); } }
+    else if (now - t0 > 3000 && !api.paused) { slow = slow * .95 + dt * .05; if (slow > (rest > 40 && page ? 46 : 25) && (tier < TIERS.length - 1 || q > .55)) { tier < TIERS.length - 1 ? setTier(tier + 1) : q *= .85; slow = 16; dips++; good = now; size(); } else if (slow > 20 && !(rest > 40 && page)) good = now; else if (dips && dips < 4 && now - good > 6000 && (q < 1 || tier)) { q < 1 ? q = Math.min(1, q / .85) : setTier(tier - 1); good = now; size(); } }
     const e = 1 - Math.pow(.0025, dt / 1000), T = still ? 4 : (now - t0) / 1000 + 4;
 
     // The flood: in, swap behind it, out.
@@ -324,7 +341,7 @@ void main(){
     tall ? put('uniform4f', 'L', 0, 1, mix(a.d[0], b.d[0], fr), mix(a.d[1], b.d[1], fr)) : put('uniform4f', 'L', s, .18, -.75, .45);
     put('uniform4fv', 'V', V); put('uniform4f', 'CORE', 0, 0, 0, core); put('uniform1fv', 'W', Wd); put('uniform1f', 'FL', fl); put('uniform1f', 'PG', pg); put('uniform1f', 'KB', kb); put('uniform1i', 'BIG', api.disc.big); put('uniform1f', 'SPN', ds.spn % 6.28318); put('uniform1f', 'SV', def && def.k === 5 ? ds.sv : 0); put('uniform1f', 'NS', api.disc.n); put('uniform3fv', 'S', ds.s);
     put('uniform3fv', 'C', Array.from({ length: 18 }, (_, k) => api.disc.col[k] || [.5, .5, .5]).flat()); put('uniform3fv', 'VC', Array.from({ length: 12 }, (_, k) => api.colors[k] || [1, 1, 1]).flat());
-    put('uniform1f', 'TINT', (def ? (def.k === 3 ? 1 : 0) : a.k === 3 ? 1 - fr : b.k === 3 ? fr : 0) * (1 - cl(fl * 3))); put('uniform1fv', 'E', api.edges); put('uniform1i', 'AA', TIERS[tier][0]); put('uniform1f', 'RF', TIERS[tier][1]); put('uniform1f', 'BL', def ? .3 : 1);
+    put('uniform1f', 'TINT', (def ? (def.k === 3 ? 1 : 0) : a.k === 3 ? 1 - fr : b.k === 3 ? fr : 0) * (1 - cl(fl * 3))); put('uniform1fv', 'E', api.edges); put('uniform1i', 'AA', TIERS[tier][0]); put('uniform1f', 'RF', TIERS[tier][1]); put('uniform1f', 'BL', def ? .3 : 1); put('uniform1i', 'LIM', 440);
     // Each slice of the ring sits on its own spring: the picked one jumps up and settles, the last one sinks more slowly.
     for (let k = 0; k < 8; k++) {
       const to = k === api.sel ? 1 : 0, stiff = to ? 95 : 42, damp = to ? 10.5 : 10;
@@ -332,6 +349,7 @@ void main(){
       for (let j = 0, h = dt / 8000; j < 8; j++) { vel[k] += ((to - up[k]) * stiff - vel[k] * damp) * h; up[k] += vel[k] * h; }
     }
     put('uniform1fv', 'UP', up);
+    if (!live) return;
     const send = g => { gl.useProgram(g.p); for (const [f, n, v] of cmd) if (g.u[n]) gl[f](g.u[n], ...v); };
     {
       const k = CELL, w = Math.ceil(cv.width / k), h = Math.ceil(cv.height / k); put('uniform1f', 'K', k); put('uniform1i', 'PREP', 0);
@@ -342,6 +360,6 @@ void main(){
     gl.viewport(0, 0, cv.width, cv.height); send(main);
     gl.drawArrays(gl.TRIANGLES, 0, 3); cv.dataset.ok = 1;
   }
-  measure(); pos = target(); requestAnimationFrame(frame);
+  measure(); pos = target(); requestAnimationFrame(frame); setTimeout(prepare, 30);
   return api;
 })();
