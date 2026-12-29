@@ -3,24 +3,24 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>KAU internal medicine guide</title>
+<title>AIO: KAU Internal Medicine</title>
 <meta name="claude:search" content="Dark cyber Y2K website for a university internal medicine course. A liquid chrome heart beats in a moving oil-slick gradient and melts into new shapes as you scroll through the marks, clinics, lecture tracker, crash course files, short case and logbook. Tapping an item opens it to read over a blurred background.">
-<meta name="description" content="Marks, clinics, lecture tracker and study guide for internal medicine at KAU, made by students.">
+<meta name="description" content="All in one: marks, clinics, lecture tracker and study guide for internal medicine at KAU, made by students.">
 <meta name="theme-color" content="#0e0719">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="preload" href="fonts/michroma-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=2">
 </head>
 <body>
 <canvas id="gl" aria-hidden="true"></canvas>
 <header>
-  <a class="mark" href="#top" aria-label="KAU Internal Medicine, back to the top"><span>KAU Internal Medicine</span><span>KAU IM</span></a>
+  <a class="mark" href="#top" aria-label="KAU Internal Medicine AIO, back to the top"><span>KAU Internal Medicine</span><span>KAU IM</span> <b>AIO</b></a>
   <nav aria-label="Sections"><a href="#marks">Marks</a><a href="#go-clinics">Clinics</a><a href="#go-tracker">Tracker</a><div class="dd"><button aria-haspopup="true" aria-expanded="false">Study</button><div class="menu" hidden><s></s><a href="#go-guide"><b>Study guide</b><u>Your weeks, the rules, the books</u></a><a href="#go-crash"><b>Crash course</b><u>Six topics, one file each</u></a><a href="#go-short"><b>Short case</b><u>Examinations to have ready</u></a><a href="#go-logbook"><b>Logbook</b><u>Clinics and procedures</u></a><a href="#go-files"><b>Files</b><u>The logbook form</u></a></div></div></nav>
 </header>
 <main id="home">
   <section id="top" class="ch left low">
     <div class="txt">
-      <h1 class="br">Deep<br>breath in.</h1>
+      <h1 class="br">All in<br>one.</h1>
     </div>
   </section>
   <section id="marks" class="ch right">
@@ -59,7 +59,7 @@
   </section>
   <section id="end" class="ch left low">
     <div class="txt">
-      <h2 class="br">And out.</h2>
+      <h2 class="br">All yours.</h2>
       <p>Made by KAU medical students. It is not an official university page, so when your department says something different, listen to them.</p>
       <a class="go" href="#top">Back to the start</a>
     </div>
@@ -68,8 +68,8 @@
 <div id="view" hidden></div>
 <dialog id="reader" aria-labelledby="r-title"><div class="page" id="page"></div></dialog>
 <noscript><p style="position:relative;padding:20px">This page needs JavaScript.</p></noscript>
-<script src="content.js"></script>
-<script src="scene.js"></script>
-<script src="app.js"></script>
+<script src="content.js?v=2"></script>
+<script src="scene.js?v=2"></script>
+<script src="app.js?v=2"></script>
 </body>
 </html>

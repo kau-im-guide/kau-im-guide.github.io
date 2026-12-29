@@ -1,6 +1,6 @@
-# KAU internal medicine guide
+# AIO: KAU Internal Medicine
 
-A free study guide and lecture tracker for internal medicine students at King Abdulaziz University. Made by students. It is not an official university page.
+AIO stands for all in one. A free study guide and lecture tracker for internal medicine students at King Abdulaziz University. Made by students. It is not an official university page.
 
 Live site: https://kau-im-guide.github.io
 
@@ -17,3 +17,5 @@ To add a file, paste its Google Drive link between the empty quotes at the end o
 Button motion numbers come from Glass HQ's liquid-glass, by way of bilalgursen/liquid-glass, both MIT licensed.
 
 Never add patient details, exam papers or pages copied from paid resources. This repository is public.
+
+When you change `style.css` or a `.js` file, raise the `?v=` number in `index.html` so browsers fetch the new one instead of an old copy.

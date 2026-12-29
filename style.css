@@ -178,3 +178,5 @@ dialog[open]{animation:in .55s cubic-bezier(.2,.7,.2,1)}@keyframes in{from{opaci
 /* First and last screen */
 #top h1{font-size:clamp(54px,7.6vw,132px);line-height:1.02;letter-spacing:-.045em}#end h2{font-size:clamp(46px,6vw,104px);letter-spacing:-.045em}.br{transform-origin:0 100%}
 .mark span+span{display:none}@media(max-width:820px){.mark span{display:none}.mark span+span{display:inline}#top h1{font-size:min(15.2vw,96px)}#end h2{font-size:min(13vw,84px)}}
+.mark b{font-weight:400;color:var(--acc);margin-left:.15em}#top h1{font-size:clamp(64px,10vw,176px);line-height:.98}@media(max-width:820px){#top h1{font-size:min(21vw,132px)}.mark{white-space:nowrap}}
+.mark{display:flex;align-items:center;gap:.5em}.mark b{margin:0}@media(max-width:450px){.mark{flex-direction:column;align-items:flex-start;justify-content:center;gap:1px}}
