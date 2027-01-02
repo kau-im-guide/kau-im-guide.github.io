@@ -109,7 +109,7 @@ const SYSTEMS = [
 
 // Marks. [id, short name for the list, percent, page it opens ('' = its own reader page below), full name]
 const MARKS = [
-  ['mcq', 'MCQ and pop test', 30, '', 'Final MCQ and pop test'],
+  ['mcq', 'Final MCQ', 30, ''],
   ['osce', 'OSCE', 20, ''],
   ['cbd', 'CBD', 15, '', 'Case-based discussion'],
   ['mini-cex', 'Mini-CEX', 12, ''],
@@ -123,10 +123,9 @@ const MARKS = [
 //   lists: [title, optional line under it, rows]
 //   row:   [name, text, colour or '', link]   link '' = file not uploaded yet, no 4th value = plain row
 const READ = {
-  mcq: { intro: 'One written exam at the end, and a pop test that comes without warning.', facts: [['60', 'questions'], ['Week 7', 'after this, a pop test can come any day']], lists: [
+  mcq: { intro: 'One written exam at the end.', facts: [['60', 'questions']], lists: [
     ['Know before you start', '', [
-      ['There is no midterm', 'The pop test and the final are the only written marks you get.'],
-      ['Keep up from week one', 'Nobody announces the pop test. So do not leave the lectures for later.'],
+      ['There is no midterm', 'The final is the only written exam you get.'],
       ['Older years count too', 'Questions can come from anything you took in years one to five, or from the reference books, even when the guide does not list it.'],
       ['Do not book a flight', 'Exam dates can move, and you have to be around for the whole final examination week.']]],
     ['Where to start', '', [['Lecture tracker', 'Sorted by system, with how many questions each lecture has', '', '#go-tracker'], ['Study guide', 'Your weeks, the rules and the reference books', '', '#go-guide']]]] },
@@ -254,7 +253,6 @@ const GUIDE = { intro: 'MEDM601 runs for a whole semester and is shared by inter
     ['Six CBDs, and the form goes first', 'Email it before the session, with a case from the last 48 hours.', '', '#open-cbd'],
     ['Two Mini-CEX before the deadline', 'Eight sessions for the whole group, so split them early.', '', '#open-mini-cex'],
     ['25% and 20%', 'The absence limits, for the rotation and for each part.', '', '#open-attendance'],
-    ['The pop test', 'Any day after week 7, with no warning.', '', '#open-mcq'],
     ['Your hospital system account', 'If it does not work, get IT on the fourth floor to activate it at the start of the course.']]],
   ['Primary references', 'What the department names as the main books.', [
     ["Davidson's Principles and Practice of Medicine", 'The main textbook.'],
